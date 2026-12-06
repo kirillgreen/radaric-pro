@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { hasActiveAccess } from "@/lib/subscription"
+import { claimReturningTrial } from "@/lib/comp-access"
 import { redirectToOnboardingOnNewVisit } from "@/lib/onboarding-revisit"
 
 // Server-side paywall guard for protected dashboard pages.
@@ -79,7 +80,17 @@ export async function requirePaidDashboardAccess(
     now: new Date(),
   })
 
-  if (!allowed) {
+  // An account from before the signup trial (never paid, never comped) gets
+  // its week now, the first time it comes back. Skipped when the read already
+  // shows a comp or a subscription row; the write re-checks both.
+  const claimed =
+    !allowed &&
+    subscription === null &&
+    userRow !== null &&
+    userRow.complimentaryAccessUntil === null &&
+    (await claimReturningTrial(userId)) !== null
+
+  if (!allowed && !claimed) {
     redirect("/settings/billing")
   }
 

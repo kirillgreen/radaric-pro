@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { Gift, Timer } from "lucide-react"
 import type { SubscriptionStatus } from "@prisma/client"
 import type { PlanTier, BillingInterval } from "@/lib/entitlements"
-import { TRIAL_DAYS } from "@/lib/trial-ref"
+import { COMP_ENDING_DAYS, compDaysLeft as daysLeftOn, TRIAL_DAYS } from "@/lib/trial"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MorphText } from "@/components/ui/morph-text"
@@ -29,8 +29,8 @@ type Props = {
   // manage-vs-gift branch so a comp user's dead sub row can't hide the gift card.
   subscriptionActive: boolean
   complimentaryAccessUntil: string | null
-  // The comp is the referral sign-up trial (isLaunchTrialComp, judged on the
-  // server), not a hand grant: it reads as a free trial. RAD-419.
+  // The comp is the signup trial (isLaunchTrialComp, judged on the server),
+  // not a hand grant: it reads as a free trial, and as "ended" once it lapses.
   launchTrial?: boolean
   // Support, refunds and privacy address — resolved on the server from
   // CONTACT_EMAIL, never inlined into this client bundle.
@@ -245,13 +245,15 @@ export function BillingSection({ hasActiveAccess, subscription, subscriptionActi
   // hidden options) so the user can convert whenever they want.
   const compUntilMs = complimentaryAccessUntil ? new Date(complimentaryAccessUntil).getTime() : null
   const compActive = !isActive && compUntilMs !== null && compUntilMs > nowMs
-  const compDaysLeft = compActive ? Math.max(1, Math.ceil((compUntilMs! - nowMs) / 86_400_000)) : 0
-  // "Ending" only in the last two days: with a wider window a week-long grant
-  // (a hand-granted comp or the referral trial) read as ending from day one.
-  const compNearExpiry = compActive && compDaysLeft <= 2
-  // A referral trial is a comp too, with its own copy and the same threshold.
+  const compDaysLeft = compActive ? daysLeftOn(compUntilMs!, nowMs) : 0
+  // "Ending" only in the last COMP_ENDING_DAYS, the dashboard banner's
+  // threshold too (components/billing/trial-notice.tsx).
+  const compNearExpiry = compActive && compDaysLeft <= COMP_ENDING_DAYS
+  // The signup trial is a comp too, with its own copy and the same threshold.
   const trialActive = compActive && launchTrial
   const trialEnding = trialActive && compNearExpiry
+  // Lapsed and never paid: say the trial ended, and that nothing was deleted.
+  const trialEnded = !isActive && !compActive && launchTrial && compUntilMs !== null && subscription === null
 
   // Heading + intro for the plan-choice card adapt to context: a comp user sees
   // forward-looking copy (keep going / ending soon), not the cold "Choose your plan".
@@ -263,18 +265,22 @@ export function BillingSection({ hasActiveAccess, subscription, subscriptionActi
       ? compNearExpiry
         ? "Your complimentary access is ending"
         : "Keep your access going"
-      : subscription?.status === "CANCELED"
-        ? "Welcome back"
-        : "Choose your plan"
+      : trialEnded
+        ? "Your free trial has ended"
+        : subscription?.status === "CANCELED"
+          ? "Welcome back"
+          : "Choose your plan"
   const chooseIntro = trialActive
     ? `When your trial ends on ${formatDate(complimentaryAccessUntil!)}, choose a plan to keep your feeds and the filters that learned your taste.`
     : compActive
       ? compNearExpiry
         ? `Your complimentary access ends ${formatDate(complimentaryAccessUntil!)}. Subscribe to keep your feeds and the filters that learned your taste.`
         : "When your complimentary access ends, pick a plan to keep your feeds and learned filters — no rush."
-      : subscription?.status === "CANCELED"
-        ? "Your previous subscription was canceled. Pick a plan to reactivate — your feeds and learned filters are still here."
-        : "AI filtering that learns your taste, plus story aggregation. Lite covers RSS, Telegram, YouTube, Substack, Bluesky, and more; Pro adds Twitter/X accounts."
+      : trialEnded
+        ? "Your feeds and the filters that learned your taste are still here. Pick a plan to pick up where you left off."
+        : subscription?.status === "CANCELED"
+          ? "Your previous subscription was canceled. Pick a plan to reactivate — your feeds and learned filters are still here."
+          : "AI filtering that learns your taste, plus story aggregation. Lite covers RSS, Telegram, YouTube, Substack, Bluesky, and more; Pro adds Twitter/X accounts."
 
   // Subscribe view shows two tiers — give it more room than the manage view.
   const widthClass = isActive ? "max-w-xl" : "max-w-2xl"

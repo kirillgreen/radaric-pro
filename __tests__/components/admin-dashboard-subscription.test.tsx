@@ -8,7 +8,7 @@
  * card counts them, and the expanded row shows the billing-verbatim summary
  * plus the Stripe subscription id. Lapsed rows carry no badge and their detail
  * line never claims access. Launch-trial comps (RAD-419) get their own badge
- * and their own "Referral trials" card, never the Subscribers one.
+ * and their own "Trials" card, never the Subscribers one.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
@@ -185,7 +185,7 @@ const DASHBOARD_DATA = {
       lastParsedAt: null,
     },
   ],
-  totals: { users: 8, feeds: 0, materials: 0, feedback: 0, subscribers: 2, referralTrials: 2, referralTrialsActive: 1 },
+  totals: { users: 8, feeds: 0, materials: 0, feedback: 0, subscribers: 2, trials: 2, trialsActive: 1 },
 }
 
 beforeEach(() => {
@@ -245,14 +245,14 @@ describe("AdminDashboard — paid subscriptions", () => {
   })
 })
 
-describe("AdminDashboard — referral trials (RAD-419)", () => {
-  it("labels referral trials apart from manual comps", async () => {
+describe("AdminDashboard — signup trials (RAD-419)", () => {
+  it("labels signup trials apart from manual comps", async () => {
     render(<AdminDashboard />)
     await screen.findByText("fay")
 
     expect(screen.getByText("Trial · ends Jan 8")).toBeInTheDocument()
     expect(
-      screen.getByLabelText("Referral trial (Lite, no card) — ends January 8, 2099")
+      screen.getByLabelText("Signup trial (Lite, no card) — ends January 8, 2099")
     ).toBeInTheDocument()
     expect(screen.getByText("Trial ended")).toBeInTheDocument()
     // Only hal's manual comp keeps the Comp badge; gus's ended trial is not "Comp expired".
@@ -260,11 +260,11 @@ describe("AdminDashboard — referral trials (RAD-419)", () => {
     expect(screen.queryByText("Comp expired")).not.toBeInTheDocument()
   })
 
-  it("counts referral trials (all, and running) on their own card, never as Subscribers", async () => {
+  it("counts signup trials (all, and running) on their own card, never as Subscribers", async () => {
     render(<AdminDashboard />)
     await screen.findByText("fay")
 
-    const trials = screen.getByText("Referral trials").closest("div")
+    const trials = screen.getByText("Trials").closest("div")
     expect(trials).toHaveTextContent("2")
     expect(trials).toHaveTextContent("1 active")
     expect(screen.getByText("Subscribers").closest("div")).toHaveTextContent("2")

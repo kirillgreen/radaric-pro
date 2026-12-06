@@ -4,7 +4,7 @@
  * Covers: the purpose-built predicate (granting window, strict period boundary,
  * CANCELED with a future period end, precedence), the badge model (copy +
  * variant, lapsed → null), the summary copy (billing-verbatim strings,
- * lapsed never claims access), and the referral-trial badge (RAD-419).
+ * lapsed never claims access), and the signup-trial badge (RAD-419).
  */
 
 import { describe, it, expect } from "vitest"
@@ -374,21 +374,21 @@ describe("adminSubSummary", () => {
 describe("adminTrialBadge (RAD-419)", () => {
   const ENDS = "2026-10-25T12:00:00.000Z"
 
-  it("a running referral trial → 'Trial · ends' with the date, Lite/no-card tooltip", () => {
+  it("a running signup trial → 'Trial · ends' with the date, Lite/no-card tooltip", () => {
     expect(adminTrialBadge({ complimentaryAccessUntil: ENDS, launchTrial: true }, NOW.getTime())).toEqual({
       label: "Trial · ends Oct 25",
       variant: "info",
-      tooltip: "Referral trial (Lite, no card) — ends October 25, 2026",
+      tooltip: "Signup trial (Lite, no card) — ends October 25, 2026",
     })
   })
 
-  it("an ended referral trial → muted 'Trial ended'", () => {
+  it("an ended signup trial → muted 'Trial ended'", () => {
     expect(
       adminTrialBadge({ complimentaryAccessUntil: PAST.toISOString(), launchTrial: true }, NOW.getTime())
     ).toEqual({
       label: "Trial ended",
       variant: "outline",
-      tooltip: "Referral trial ended October 1, 2026",
+      tooltip: "Signup trial ended October 1, 2026",
     })
   })
 

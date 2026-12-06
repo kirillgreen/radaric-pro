@@ -7,15 +7,23 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
-const { userSettingsFindUnique, materialFindUnique, materialUpdate, databasesRetrieve, pagesCreate, childrenAppend } =
-  vi.hoisted(() => ({
-    userSettingsFindUnique: vi.fn(),
-    materialFindUnique: vi.fn(),
-    materialUpdate: vi.fn(),
-    databasesRetrieve: vi.fn(),
-    pagesCreate: vi.fn(),
-    childrenAppend: vi.fn(),
-  }))
+const {
+  userSettingsFindUnique,
+  materialFindUnique,
+  materialUpdate,
+  databasesRetrieve,
+  dataSourcesRetrieve,
+  pagesCreate,
+  childrenAppend,
+} = vi.hoisted(() => ({
+  userSettingsFindUnique: vi.fn(),
+  materialFindUnique: vi.fn(),
+  materialUpdate: vi.fn(),
+  databasesRetrieve: vi.fn(),
+  dataSourcesRetrieve: vi.fn(),
+  pagesCreate: vi.fn(),
+  childrenAppend: vi.fn(),
+}))
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -27,6 +35,7 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@notionhq/client", () => {
   class Client {
     databases = { retrieve: databasesRetrieve }
+    dataSources = { retrieve: dataSourcesRetrieve }
     pages = { create: pagesCreate }
     blocks = { children: { append: childrenAppend } }
   }
@@ -62,8 +71,10 @@ const paragraph = (content: string) => ({
 const img = (url: string) => ({ type: "image", image: { type: "external", external: { url } } })
 const vid = (url: string) => ({ type: "video", video: { type: "external", external: { url } } })
 
-function createdChildren(): any[] {
-  return (pagesCreate.mock.calls[0][0] as { children: any[] }).children
+type Block = Record<string, unknown>
+
+function createdChildren(): Block[] {
+  return (pagesCreate.mock.calls[0][0] as { children: Block[] }).children
 }
 
 beforeEach(() => {
@@ -131,7 +142,7 @@ describe("sendMaterialToNotion — media (RAD-401)", () => {
     expect(children).toMatchObject(expected.slice(0, 100))
 
     expect(childrenAppend).toHaveBeenCalledTimes(2)
-    const [first, second] = childrenAppend.mock.calls.map((c) => c[0] as { block_id: string; children: any[] })
+    const [first, second] = childrenAppend.mock.calls.map((c) => c[0] as { block_id: string; children: Block[] })
     expect(first.block_id).toBe(PAGE_ID)
     expect(first.children).toHaveLength(100)
     expect(first.children).toMatchObject(expected.slice(100, 200))
@@ -219,5 +230,106 @@ describe("sendMaterialToNotion — media (RAD-401)", () => {
     const result = await sendMaterialToNotion(MATERIAL_ID, USER_ID)
 
     expect(result).toMatchObject({ success: true, truncated: false })
+  })
+})
+
+describe("sendMaterialToNotion — property schema (data source, URL property)", () => {
+  const createdProperties = () => (pagesCreate.mock.calls[0][0] as { properties: Record<string, unknown> }).properties
+
+  it("API 2025-09-03: database without properties → schema comes from the first data source; URL set on `URL`, title on `Name`", async () => {
+    databasesRetrieve.mockResolvedValue({ id: "db_1", data_sources: [{ id: "ds_1", name: "Main" }, { id: "ds_2" }] })
+    dataSourcesRetrieve.mockResolvedValue({
+      id: "ds_1",
+      properties: {
+        URL: { id: "a", type: "url" },
+        Name: { id: "title", type: "title" },
+        Статус: { id: "c", type: "select" },
+      },
+    })
+    materialFindUnique.mockResolvedValue(material())
+
+    const result = await sendMaterialToNotion(MATERIAL_ID, USER_ID)
+
+    expect(result.success).toBe(true)
+    expect(dataSourcesRetrieve).toHaveBeenCalledWith({ data_source_id: "ds_1" })
+    const props = createdProperties()
+    expect(props.URL).toEqual({ url: "https://example.com/post" })
+    expect(props.Name).toEqual({ title: [{ text: { content: "A post with pictures" } }] })
+    expect(Object.keys(props).sort()).toEqual(["Name", "URL"])
+    expect(materialUpdate).toHaveBeenCalledWith({
+      where: { id: MATERIAL_ID },
+      data: { userStatus: "SENT_TO_NOTION" },
+    })
+  })
+
+  it("prefers a url property named «Ссылка» over «URL»", async () => {
+    databasesRetrieve.mockResolvedValue({ id: "db_1", data_sources: [{ id: "ds_1" }] })
+    dataSourcesRetrieve.mockResolvedValue({
+      id: "ds_1",
+      properties: {
+        URL: { type: "url" },
+        Ссылка: { type: "url" },
+        Name: { type: "title" },
+      },
+    })
+    materialFindUnique.mockResolvedValue(material())
+
+    await sendMaterialToNotion(MATERIAL_ID, USER_ID)
+
+    const props = createdProperties()
+    expect(props.Ссылка).toEqual({ url: "https://example.com/post" })
+    expect(props.URL).toBeUndefined()
+  })
+
+  it("uses «URL» when there is no «Ссылка», and any other url property when there is neither", async () => {
+    databasesRetrieve.mockResolvedValue({ id: "db_1", data_sources: [{ id: "ds_1" }] })
+    dataSourcesRetrieve.mockResolvedValue({
+      id: "ds_1",
+      properties: { Source: { type: "rich_text" }, Link: { type: "url" }, Name: { type: "title" } },
+    })
+    materialFindUnique.mockResolvedValue(material())
+
+    await sendMaterialToNotion(MATERIAL_ID, USER_ID)
+
+    expect(createdProperties().Link).toEqual({ url: "https://example.com/post" })
+  })
+
+  it("ignores a property named «Ссылка»/«URL» that is not of type url", async () => {
+    databasesRetrieve.mockResolvedValue({ id: "db_1", data_sources: [{ id: "ds_1" }] })
+    dataSourcesRetrieve.mockResolvedValue({
+      id: "ds_1",
+      properties: { Ссылка: { type: "rich_text" }, URL: { type: "rich_text" }, Name: { type: "title" } },
+    })
+    materialFindUnique.mockResolvedValue(material())
+
+    await sendMaterialToNotion(MATERIAL_ID, USER_ID)
+
+    expect(Object.keys(createdProperties())).toEqual(["Name"])
+  })
+
+  it("legacy path: database.properties present → used as is, the data source is not retrieved", async () => {
+    databasesRetrieve.mockResolvedValue({
+      id: "db_1",
+      properties: { Ссылка: { type: "url" }, Название: { type: "title" } },
+    })
+    materialFindUnique.mockResolvedValue(material())
+
+    await sendMaterialToNotion(MATERIAL_ID, USER_ID)
+
+    expect(dataSourcesRetrieve).not.toHaveBeenCalled()
+    const props = createdProperties()
+    expect(props.Ссылка).toEqual({ url: "https://example.com/post" })
+    expect(props.Название).toEqual({ title: [{ text: { content: "A post with pictures" } }] })
+    expect(props.title).toBeUndefined()
+  })
+
+  it("no schema at all (no properties, no data sources) → falls back to the `title` key, no link", async () => {
+    databasesRetrieve.mockResolvedValue({ id: "db_1" })
+    materialFindUnique.mockResolvedValue(material())
+
+    await sendMaterialToNotion(MATERIAL_ID, USER_ID)
+
+    expect(dataSourcesRetrieve).not.toHaveBeenCalled()
+    expect(Object.keys(createdProperties())).toEqual(["title"])
   })
 })

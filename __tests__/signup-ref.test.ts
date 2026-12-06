@@ -57,7 +57,6 @@ const mockUser = vi.mocked(db.user)
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.stubEnv("TRIAL_REF", "launch")
   mockUser.findUnique.mockReset()
   mockUser.findFirst.mockReset()
   mockUser.create.mockResolvedValue({ id: "u-new", role: "USER", username: "new-abcd" } as never)
@@ -184,11 +183,11 @@ describe("proxy keeps the first ref (AC-3)", () => {
     expect(refCookie(await run(url))).toBeNull()
   })
 
-  it("still sets the referral-trial cookie alongside it", async () => {
+  it("sets no trial cookie: the signup trial needs no ref", async () => {
     const res = await run("https://radaric.pro/?ref=launch")
     const names = res.headers.getSetCookie().map((c) => c.split("=")[0])
     expect(names).toContain(SIGNUP_REF_COOKIE)
-    expect(names).toContain("radaric_ref")
+    expect(names).not.toContain("radaric_ref")
   })
 })
 

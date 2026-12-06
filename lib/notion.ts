@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- legacy `any` in the block and error handling below; the commit hook lints the whole staged file */
 import { Client } from "@notionhq/client"
 import { db } from "./db"
 import { openNotionToken } from "./notion-token"
@@ -8,6 +9,36 @@ import { notionMediaSections } from "./notion-media"
 
 /** Notion accepts at most 100 children per pages.create / blocks.children.append call. */
 const NOTION_CHILDREN_MAX = 100
+
+type NotionPropertySchema = Record<string, { type?: string }>
+type PageProperties = NonNullable<Parameters<Client["pages"]["create"]>[0]["properties"]>
+
+/**
+ * The property schema of a Notion database. Since API 2025-09-03 (client 5.x)
+ * `databases.retrieve` carries no `properties`: they live on the data source,
+ * so the first data source is retrieved when the database has none.
+ */
+async function resolvePropertySchema(notion: Client, database: unknown): Promise<NotionPropertySchema> {
+  const { properties, data_sources } = database as {
+    properties?: NotionPropertySchema
+    data_sources?: Array<{ id: string }>
+  }
+  if (properties) return properties
+
+  const dataSourceId = data_sources?.[0]?.id
+  if (!dataSourceId) return {}
+
+  const dataSource = await notion.dataSources.retrieve({ data_source_id: dataSourceId })
+  return (dataSource as { properties?: NotionPropertySchema }).properties ?? {}
+}
+
+/** The url property that receives the material link: «Ссылка», then «URL», then the first url property. */
+function findLinkProperty(schema: NotionPropertySchema): string | undefined {
+  for (const name of ["Ссылка", "URL"]) {
+    if (schema[name]?.type === "url") return name
+  }
+  return Object.keys(schema).find((name) => schema[name]?.type === "url")
+}
 
 /**
  * Send a material to Notion database
@@ -90,17 +121,18 @@ export async function sendMaterialToNotion(materialId: string, userId: string) {
 
     console.log("[Notion] Database retrieved:", {
       id: database.id,
-      hasProperties: !!(database as any).properties,
-      propertiesType: typeof (database as any).properties,
+      hasProperties: !!(database as { properties?: unknown }).properties,
+      dataSources: (database as { data_sources?: unknown[] }).data_sources?.length ?? 0,
     })
 
-    const dbProperties = (database as any).properties || {}
-    console.log("[Notion] Database properties:", Object.keys(dbProperties))
+    const schema = await resolvePropertySchema(notion, database)
+    console.log("[Notion] Database properties:", Object.keys(schema))
 
-    // Build properties dynamically based on what's available in the database
-    const properties: any = {
-      // Title property (required, always present)
-      title: {
+    // Build properties from the schema: the title goes on the title-type
+    // property (whatever it is called), the link on a url property if there is one.
+    const titleName = Object.keys(schema).find((name) => schema[name]?.type === "title") ?? "title"
+    const properties: PageProperties = {
+      [titleName]: {
         title: [
           {
             text: {
@@ -111,12 +143,9 @@ export async function sendMaterialToNotion(materialId: string, userId: string) {
       },
     }
 
-    // Check and add optional properties if they exist in the database
-    // dbProperties already defined above
-
-    // Add Ссылка (URL) if property exists and is correct type
-    if (dbProperties?.Ссылка?.type === "url") {
-      properties.Ссылка = {
+    const linkName = findLinkProperty(schema)
+    if (linkName) {
+      properties[linkName] = {
         url: material.url,
       }
     }

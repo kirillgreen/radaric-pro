@@ -6,6 +6,7 @@ import { resolveYouTubeChannel, YouTubeResolveError } from "@/lib/youtube"
 import { deleteParallelMonitor, createParallelMonitor, buildWebhookUrl } from "@/lib/parsers/interest"
 import { requireAuth, isErrorResponse } from "@/lib/auth-utils"
 import { requireActiveSubscription } from "@/lib/subscription"
+import { requireVerifiedEmail } from "@/lib/email-verification"
 import { validateTelegramSource, TELEGRAM_REJECT_MESSAGES } from "@/lib/feed-validation"
 
 // GET /api/feeds/[id] - Get a single feed (only if owned by user)
@@ -113,7 +114,10 @@ export async function PATCH(
           console.error("[Feeds API] Failed to delete Parallel monitor on pause:", monitorError)
         }
       } else if (paramsChanged && effectiveInterestQuery && effectiveInterestCadence) {
-        // Parameters changed for active source - recreate monitor
+        // Parameters changed for active source - recreate monitor. A new
+        // monitor is AI spend (RAD-297): refuse before touching the old one.
+        const unverified = await requireVerifiedEmail(userId, role)
+        if (unverified) return unverified
         try {
           // Delete old monitor
           if (currentSource.parallelMonitorId) {
@@ -139,7 +143,9 @@ export async function PATCH(
           )
         }
       } else if (isResuming && effectiveInterestQuery && effectiveInterestCadence) {
-        // Resuming - recreate monitor
+        // Resuming - recreate monitor (AI spend: verified email only, RAD-297)
+        const unverified = await requireVerifiedEmail(userId, role)
+        if (unverified) return unverified
         try {
           const webhookUrl = buildWebhookUrl()
           newlyCreatedMonitorId = await createParallelMonitor(

@@ -46,6 +46,8 @@ model User {
   savedExcerpts  SavedExcerpt[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  emailSuppressions       EmailSuppression[]
+  announcementDeliveries  AnnouncementDelivery[]
 
   @@map("users")
 }
@@ -82,6 +84,42 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+/// A user (or bare address) who opted out of a mail list (RAD-444). Rows are
+/// never deleted by the app; their presence is the suppression.
+model EmailSuppression {
+  id        String   @id @default(cuid())
+  list      String   @default("announcements") // only "announcements" today
+  userId    String?  @map("user_id")
+  email     String? // always lowercased + trimmed
+  reason    String   @default("unsubscribe") // "unsubscribe" | "one_click" | "manual"
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([list, userId])
+  @@index([list, email])
+  @@map("email_suppressions")
+}
+
+/// Per-recipient log of an announcement campaign; the idempotency fence (RAD-444).
+model AnnouncementDelivery {
+  id        String   @id @default(cuid())
+  campaign  String
+  userId    String?  @map("user_id")
+  email     String // lowercased
+  status    String // "sending" | "sent" | "failed"
+  resendId  String?  @map("resend_id")
+  error     String? // error NAME only, never the raw message (may carry the address)
+  attempts  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([campaign, email])
+  @@index([campaign, status])
+  @@index([campaign, userId])
+  @@map("announcement_deliveries")
 }
 
 /// Subscription row mirroring Stripe subscription state

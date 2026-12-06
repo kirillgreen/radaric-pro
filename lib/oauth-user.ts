@@ -1,6 +1,6 @@
 import { db } from "@/lib/db"
 import { FIRST_USER_LOCK_KEY } from "@/lib/first-user"
-import { trialCompUntil } from "@/lib/comp-access"
+import { signupTrialUntil } from "@/lib/comp-access"
 import { sanitizeRef } from "@/lib/signup-ref"
 
 export type OAuthAccount = {
@@ -30,10 +30,9 @@ export async function findOrCreateOAuthUser(
     email: string
     name?: string | null
   },
-  // The launch-referral ref carried by the proxy's cookie; only a NEW account
-  // is granted the trial. `signupRef` is the first-touch attribution ref
-  // (lib/signup-ref.ts), written on a NEW account only.
-  options: { ref?: string | null; signupRef?: string | null } = {},
+  // `signupRef` is the first-touch attribution ref (lib/signup-ref.ts),
+  // written on a NEW account only, like the signup trial.
+  options: { signupRef?: string | null } = {},
 ): Promise<OAuthSignInResult> {
   // Normalize case: credential signup lowercases, and Apple is known to return
   // mixed-case addresses — without this, lookup misses and the create hits the
@@ -60,17 +59,17 @@ export async function findOrCreateOAuthUser(
     // nested so the account is never half-created (matches the signup route).
     created = await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${FIRST_USER_LOCK_KEY}))`
-      const userCount = await tx.user.count()
+      const role = (await tx.user.count()) === 0 ? "ADMIN" : "USER"
       return tx.user.create({
         data: {
           email,
           username,
           name: profile.name || username,
           passwordHash: null,
-          role: userCount === 0 ? "ADMIN" : "USER",
+          role,
           isActive: true,
           emailVerified: new Date(),
-          complimentaryAccessUntil: trialCompUntil(options.ref),
+          complimentaryAccessUntil: signupTrialUntil(role),
           signupRef: sanitizeRef(options.signupRef),
           userSettings: { create: { onboardingCompleted: false } },
         },

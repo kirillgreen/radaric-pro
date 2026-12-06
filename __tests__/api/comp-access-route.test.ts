@@ -125,15 +125,15 @@ describe("POST /api/admin/comp-access — grant / revoke", () => {
     )
   })
 
-  it("revokes when days is null", async () => {
+  it("revokes when days is null by ending the grant now (never null: null re-arms the signup trial)", async () => {
     const res = await POST(req({ userId: "u1", days: null }))
     const json = await res.json()
 
     expect(res.status).toBe(200)
-    expect(json.complimentaryAccessUntil).toBeNull()
+    expect(json.complimentaryAccessUntil).toBe(NOW.toISOString())
     expect(db.user.update).toHaveBeenCalledWith({
       where: { id: "u1" },
-      data: { complimentaryAccessUntil: null },
+      data: { complimentaryAccessUntil: NOW },
     })
   })
 

@@ -59,7 +59,7 @@ vi.mock("bcryptjs", () => ({
   },
 }))
 
-// The referral-trial ref cookie the signIn callback reads (lib/trial-ref.ts).
+// Cookies the signIn callback reads (the attribution ref, lib/signup-ref.ts).
 const cookieJar = new Map<string, string>()
 const cookieDelete = vi.fn((name: string) => cookieJar.delete(name))
 vi.mock("next/headers", () => ({
@@ -242,36 +242,30 @@ describe("signIn callback: OAuth always returns true (onboarding via /posts gate
   })
 })
 
-describe("signIn callback: referral trial ref", () => {
+describe("signIn callback: signup trial", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.stubEnv("TRIAL_REF", "launch")
     cookieJar.clear()
     mockFindFirst.mockResolvedValue(null)
     mockCreate.mockResolvedValue({ ...EXISTING_USER, id: "new-trial-user" })
   })
 
-  it("grants the trial to a NEW OAuth account carrying the referral cookie, then clears the cookie", async () => {
-    cookieJar.set("radaric_ref", "launch")
-
+  it("grants the trial to every NEW OAuth account, no cookie needed", async () => {
     const result = await callSignIn({ user: { email: "new@example.com", name: "New" }, account: { provider: "google" } })
 
     expect(result).toBe(true)
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ complimentaryAccessUntil: expect.any(Date) }) })
     )
-    expect(cookieDelete).toHaveBeenCalledWith("radaric_ref")
   })
 
-  it("leaves an existing account and its cookie alone", async () => {
-    cookieJar.set("radaric_ref", "launch")
+  it("leaves an existing account alone", async () => {
     mockFindFirst.mockResolvedValue({ ...EXISTING_USER, passwordHash: null, emailVerified: new Date() })
 
     const result = await callSignIn({ user: { email: EXISTING_USER.email }, account: { provider: "apple" } })
 
     expect(result).toBe(true)
     expect(mockCreate).not.toHaveBeenCalled()
-    expect(cookieDelete).not.toHaveBeenCalled()
   })
 })
 

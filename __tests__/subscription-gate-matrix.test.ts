@@ -26,6 +26,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     user: {
       findUnique: vi.fn(),
+      updateMany: vi.fn(),
     },
   },
 }))
@@ -82,6 +83,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.useFakeTimers()
   vi.setSystemTime(NOW_REF)
+  // A blocked never-comped account would claim the signup trial; here the
+  // claim loses (not eligible), so the matrix still tests the plain gate.
+  // The claim itself: __tests__/signup-trial.test.ts.
+  vi.mocked(db.user.updateMany).mockResolvedValue({ count: 0 } as never)
 })
 
 // ---------------------------------------------------------------------------

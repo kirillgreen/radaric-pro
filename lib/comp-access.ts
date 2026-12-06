@@ -1,12 +1,14 @@
 // Complimentary (time-limited free) access — the single write path for the
 // `User.complimentaryAccessUntil` grant, used by the admin API route so every
-// grant goes through the same validation + math. Account creation writes a
-// launch-referral trial with the same math (trialCompUntil) inside its create.
+// grant goes through the same validation + math. Account creation writes the
+// signup trial with the same math (signupTrialUntil) inside its create, and a
+// returning pre-trial account claims it once (claimReturningTrial).
 //
 // Comp = Lite tier: it grants base access (read by hasActiveAccess) but never
 // Twitter/X — that restriction is enforced in lib/entitlements.ts.
 import { db } from "@/lib/db"
-import { isTrialOfferOpen, isTrialRef, TRIAL_DAYS } from "@/lib/trial-ref"
+import { isSelfHosted } from "@/lib/self-hosted"
+import { TRIAL_DAYS } from "@/lib/trial"
 
 // Upper bound on a single grant. A hand-granted trial should never exceed a
 // year; the cap turns a fat-fingered "36500" into a rejected request.
@@ -41,7 +43,9 @@ function isRecordNotFound(err: unknown): boolean {
 /**
  * Grant / extend / revoke complimentary access.
  *
- * - `days = null` → revoke (clears the field).
+ * - `days = null` → revoke: the grant ends now. Never cleared to null, which
+ *   means "never comped" and would let claimReturningTrial hand the account
+ *   a fresh signup trial.
  * - `days = N`    → set the expiry to `max(now, existing) + N days`. Basing off
  *   `max(now, existing)` means "extend" on a still-active grant ADDS to the
  *   remaining time (never shortens it), while a fresh grant starts from now.
@@ -49,13 +53,13 @@ function isRecordNotFound(err: unknown): boolean {
  * The expiry is always computed server-side from `days` — callers never pass a
  * raw date, so a skewed/hostile clock can't mint a far-future grant.
  *
- * Returns the new expiry (`null` when revoked).
+ * Returns the new expiry (now, when revoked).
  * Throws {@link CompValidationError} (bad `days`) or {@link CompUserNotFoundError}.
  */
 export async function setComplimentaryAccess(
   userId: string,
   days: number | null
-): Promise<Date | null> {
+): Promise<Date> {
   if (!userId) throw new CompValidationError("userId is required")
 
   if (days !== null) {
@@ -67,7 +71,8 @@ export async function setComplimentaryAccess(
     }
   }
 
-  let until: Date | null = null
+  // Revoke ends the grant now (see above): never null.
+  let until: Date = new Date()
 
   if (days !== null) {
     // Read the current grant so an extend can build on remaining time. This also
@@ -104,12 +109,45 @@ export function compUntil(days: number, existing: Date | null, now: number = Dat
 }
 
 /**
- * The referral-trial expiry for an account being created with `ref`, or
- * null. Written in the same `user.create` as the account, so an account can
- * never commit without the trial it was promised (a separate update could fail
- * after the account exists). Null once the offer has ended, whatever cookie the
- * browser still carries.
+ * The signup-trial expiry for an account being created with `role`, or null.
+ * Written in the same `user.create` as the account, so an account can never
+ * commit without the trial it was promised (a separate update could fail after
+ * the account exists). Null for the first account (ADMIN) and on a self-hosted
+ * install, whose gates are open anyway.
  */
-export function trialCompUntil(ref: string | null | undefined, now: number = Date.now()): Date | null {
-  return isTrialRef(ref) && isTrialOfferOpen(now) ? compUntil(TRIAL_DAYS, null, now) : null
+export function signupTrialUntil(role: "ADMIN" | "USER", now: number = Date.now()): Date | null {
+  if (role === "ADMIN" || isSelfHosted()) return null
+  return compUntil(TRIAL_DAYS, null, now)
+}
+
+/**
+ * The trial for an account created before every signup got one: a USER that
+ * never paid (no subscription row) and never had a comp claims TRIAL_DAYS from
+ * now, the first time a gate turns it away. Lazy on purpose: granting every
+ * dormant account at deploy would let the monitor reconcile revive their paid
+ * Parallel monitors for people who never come back.
+ *
+ * The eligibility guard lives in the `updateMany` itself, so two concurrent
+ * requests can't stack two weeks and a row that changed since the caller read
+ * it is left alone. Returns the live expiry (this claim's, or a concurrent
+ * one's), or null when the account has no live comp.
+ */
+export async function claimReturningTrial(userId: string, now: number = Date.now()): Promise<Date | null> {
+  const until = compUntil(TRIAL_DAYS, null, now)
+  const { count } = await db.user.updateMany({
+    where: {
+      id: userId,
+      role: "USER",
+      isActive: true,
+      complimentaryAccessUntil: null,
+      subscription: { is: null },
+    },
+    data: { complimentaryAccessUntil: until },
+  })
+  if (count === 1) return until
+  // Matched nothing: a concurrent request may have claimed it a moment ago.
+  // Re-read so the losing tab is let in on that week, not sent to billing.
+  const row = await db.user.findUnique({ where: { id: userId }, select: { complimentaryAccessUntil: true } })
+  const current = row?.complimentaryAccessUntil ?? null
+  return current && current.getTime() > now ? current : null
 }

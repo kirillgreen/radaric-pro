@@ -2,7 +2,7 @@
 
 /**
  * RAD-419 — the billing page tells BillingSection whether the comp is a
- * referral trial, judged on the server from the account row (createdAt and the
+ * signup trial, judged on the server from the account row (createdAt and the
  * comp expiry written in the same create), so a manual comp keeps its copy.
  */
 
@@ -61,7 +61,7 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe("billing page — referral trial flag", () => {
+describe("billing page — signup trial flag", () => {
   it("passes launchTrial for a comp written at sign-up for TRIAL_DAYS", async () => {
     vi.mocked(db.user.findUnique).mockResolvedValue(account(new Date(CREATED.getTime() + 7 * DAY_MS)) as never)
     expect(await render()).toMatchObject({ launchTrial: true })

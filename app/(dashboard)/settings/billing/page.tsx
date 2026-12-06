@@ -5,7 +5,7 @@ import { db } from "@/lib/db"
 import { hasActiveAccess } from "@/lib/subscription"
 import { planFromPriceId } from "@/lib/entitlements"
 import { isSelfHosted } from "@/lib/self-hosted"
-import { isLaunchTrialComp } from "@/lib/trial-ref"
+import { isLaunchTrialComp } from "@/lib/trial"
 import { getContactEmail } from "@/lib/contact"
 import { BillingSection } from "@/components/settings/billing-section"
 

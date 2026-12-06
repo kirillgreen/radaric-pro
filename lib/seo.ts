@@ -2,10 +2,10 @@ import type { Metadata } from "next"
 
 // Title and description live here because both the metadata and the JSON-LD
 // state the product, and they must not drift apart.
-const LANDING_TITLE = "Radaric — Your content taste, but scaled"
+const LANDING_TITLE = "Radaric — AI feed reader, optimized for interest and not for your engagement"
 const LANDING_DESCRIPTION =
   "Stop scrolling and start reading what’s really worth it. AI learns from every approve and reject across RSS, Telegram, YouTube and X. Free on your own server, hosted from $9/mo."
-const OG_TITLE = "Your content taste, but scaled"
+const OG_TITLE = "AI feed reader, optimized for interest and not for your engagement"
 const OG_DESCRIPTION = "Stop scrolling and start reading what’s really worth it."
 
 /** Metadata for the landing page: share cards, the canonical URL and the title. */
@@ -21,14 +21,14 @@ export function buildLandingMetadata(siteUrl: string): Metadata {
       // ?v= busts the share caches: X and Telegram key a card by its image URL,
       // so a new picture at the same path never reaches an already-shared link.
       // Bump it whenever scripts/og-image re-renders the file.
-      images: [{ url: "/og-image.png?v=2", width: 1200, height: 630 }],
+      images: [{ url: "/og-image.png?v=3", width: 1200, height: 630 }],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
       title: OG_TITLE,
       description: OG_DESCRIPTION,
-      images: ["/og-image.png?v=2"],
+      images: ["/og-image.png?v=3"],
     },
     // Left without a trailing slash on purpose: Next normalises it away in the
     // built output either way (verified against .next/server/app/index.html), so

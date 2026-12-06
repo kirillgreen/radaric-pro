@@ -66,14 +66,17 @@ describe("setComplimentaryAccess — grant", () => {
 })
 
 describe("setComplimentaryAccess — revoke", () => {
-  it("days=null clears the field and does not read existing", async () => {
+  // Ends the grant NOW instead of clearing it: null means "never comped", and
+  // a never-comped account claims the signup trial (claimReturningTrial), so
+  // a cleared field would hand a revoked account a fresh week.
+  it("days=null ends the grant now, never clears it, and does not read existing", async () => {
     const until = await setComplimentaryAccess("u1", null)
 
-    expect(until).toBeNull()
+    expect(until).toEqual(NOW)
     expect(db.user.findUnique).not.toHaveBeenCalled()
     expect(db.user.update).toHaveBeenCalledWith({
       where: { id: "u1" },
-      data: { complimentaryAccessUntil: null },
+      data: { complimentaryAccessUntil: NOW },
     })
   })
 })

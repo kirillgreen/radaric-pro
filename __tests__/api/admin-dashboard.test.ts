@@ -2,7 +2,7 @@
  * GET /api/admin/dashboard — Admin dashboard data endpoint
  *
  * Tests: auth guard (rejects non-admin), data shape, aggregation logic, the
- * per-user paid-subscription view, and referral-trial recognition (RAD-419).
+ * per-user paid-subscription view, and signup-trial recognition (RAD-419).
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest"
@@ -80,8 +80,8 @@ type DashboardPayload = {
     materials: number
     feedback: number
     subscribers: number
-    referralTrials: number
-    referralTrialsActive: number
+    trials: number
+    trialsActive: number
   }
 }
 
@@ -106,10 +106,10 @@ function user(data: DashboardPayload, username: string): UserPayload {
 // `new Date()` clock. Eight users cover: granting Pro (alice), no row (bob),
 // CANCELED with an untouched future period end (carol), unmapped legacy price
 // on a real Stripe row (dave), a scripts' legacy comp row (erin), a running
-// referral trial (frank), an ended referral trial (gina) and a manual comp (hank).
+// signup trial (frank), an ended signup trial (gina) and a manual comp (hank).
 const FAR_FUTURE = new Date("2099-01-01T00:00:00Z")
 const DAY_MS = 86_400_000
-// The referral trial is written as createdAt + 7 days in the same create (#210).
+// The signup trial is written as createdAt + 7 days in the same create (#210).
 const FRANK_CREATED = new Date(Date.now() - DAY_MS)
 const GINA_CREATED = new Date("2026-09-01T12:00:00Z")
 
@@ -183,8 +183,8 @@ describe("GET /api/admin/dashboard", () => {
       materials: 195, // 120 + 45 + 30
       feedback: 25,
       subscribers: 2, // alice (Pro) + dave (real Stripe id, unmapped price) — carol CANCELED, erin (comp_gift, not a Stripe sub), the trials and the manual comp do not count
-      referralTrials: 2, // frank (running) + gina (ended) — hank's manual comp is not a referral trial
-      referralTrialsActive: 1, // frank
+      trials: 2, // frank (running) + gina (ended) — hank's manual comp is not a signup trial
+      trialsActive: 1, // frank
     })
   })
 
@@ -315,8 +315,8 @@ describe("GET /api/admin/dashboard", () => {
   })
 })
 
-describe("GET /api/admin/dashboard — referral trials (RAD-419)", () => {
-  it("flags referral-trial accounts and only them", async () => {
+describe("GET /api/admin/dashboard — signup trials (RAD-419)", () => {
+  it("flags signup-trial accounts and only them", async () => {
     setupAdmin()
     setupData()
     const data = (await (await GET()).json()) as DashboardPayload
@@ -332,7 +332,7 @@ describe("GET /api/admin/dashboard — referral trials (RAD-419)", () => {
     )
   })
 
-  it("a referral trial is never a subscriber", async () => {
+  it("a signup trial is never a subscriber", async () => {
     setupAdmin()
     vi.mocked(db.user.findMany).mockResolvedValue([
       { id: "t1", username: "trial", name: null, email: null, role: "USER", isActive: true, createdAt: FRANK_CREATED, updatedAt: FRANK_CREATED, complimentaryAccessUntil: new Date(FRANK_CREATED.getTime() + 7 * DAY_MS), subscription: null },
@@ -342,7 +342,7 @@ describe("GET /api/admin/dashboard — referral trials (RAD-419)", () => {
     vi.mocked(db.aIFeedback.groupBy).mockResolvedValue([] as never)
 
     const data = (await (await GET()).json()) as DashboardPayload
-    expect(data.totals).toMatchObject({ subscribers: 0, referralTrials: 1, referralTrialsActive: 1 })
+    expect(data.totals).toMatchObject({ subscribers: 0, trials: 1, trialsActive: 1 })
   })
 
   it("a trial account that subscribed counts once as a subscriber and stays a PH trial", async () => {
@@ -355,6 +355,6 @@ describe("GET /api/admin/dashboard — referral trials (RAD-419)", () => {
     vi.mocked(db.aIFeedback.groupBy).mockResolvedValue([] as never)
 
     const data = (await (await GET()).json()) as DashboardPayload
-    expect(data.totals).toMatchObject({ subscribers: 1, referralTrials: 1, referralTrialsActive: 0 })
+    expect(data.totals).toMatchObject({ subscribers: 1, trials: 1, trialsActive: 0 })
   })
 })

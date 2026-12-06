@@ -1,12 +1,15 @@
 "use client"
 
 import { mediaKindFromUrl } from "@/lib/media-urls"
+import { ZoomableImage } from "./zoomable-image"
 
 type MaterialMediaProps = {
   url: string
   poster?: string | null
   alt?: string
   title?: string
+  /** Images open full screen on click (the reading view's gallery). */
+  zoomable?: boolean
 }
 
 function fileExtension(url: string): string {
@@ -14,7 +17,7 @@ function fileExtension(url: string): string {
   return match ? match[1].toLowerCase() : ""
 }
 
-export function MaterialMedia({ url, poster, alt, title }: MaterialMediaProps) {
+export function MaterialMedia({ url, poster, alt, title, zoomable = false }: MaterialMediaProps) {
   const kind = mediaKindFromUrl(url)
 
   if (kind === "video") {
@@ -58,6 +61,17 @@ export function MaterialMedia({ url, poster, alt, title }: MaterialMediaProps) {
   }
 
   if (kind === "image") {
+    if (zoomable) {
+      return (
+        <ZoomableImage
+          src={url}
+          alt={alt ?? ""}
+          loading="lazy"
+          className="w-full h-auto rounded-lg object-contain"
+          triggerClassName="rounded-lg"
+        />
+      )
+    }
     return (
       <img
         src={url}

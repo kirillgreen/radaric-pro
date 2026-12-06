@@ -74,8 +74,17 @@ type DashboardData = {
     materials: number
     feedback: number
     subscribers: number
-    referralTrials: number
-    referralTrialsActive: number
+    trials: number
+    trialsActive: number
+  }
+}
+
+async function fetchDashboard(): Promise<DashboardData | null> {
+  try {
+    const res = await fetch("/api/admin/dashboard")
+    return res.ok ? ((await res.json()) as DashboardData) : null
+  } catch {
+    return null
   }
 }
 
@@ -87,22 +96,29 @@ export function AdminDashboard() {
   const [error, setError] = useState<string | null>(null)
   const [expandedUser, setExpandedUser] = useState<string | null>(null)
 
-  const fetchData = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch("/api/admin/dashboard")
-      if (!res.ok) throw new Error("Failed to fetch")
-      setData(await res.json())
+  // State is applied only in promise callbacks, so the mount effect below
+  // never sets state synchronously (react-hooks/set-state-in-effect).
+  const applyResult = (result: DashboardData | null) => {
+    if (result) {
+      setData(result)
       setFetchedAt(Date.now())
-    } catch {
+    } else {
       setError("Failed to load admin data")
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }
 
-  useEffect(() => { fetchData() }, [])
+  // Refresh, Retry and row mutations: show the spinner, then reload.
+  const fetchData = () => {
+    setLoading(true)
+    setError(null)
+    return fetchDashboard().then(applyResult)
+  }
+
+  // `loading` starts true and `error` null, so the first load needs no reset.
+  useEffect(() => {
+    fetchDashboard().then(applyResult)
+  }, [])
 
   if (loading && !data) {
     return (
@@ -152,9 +168,9 @@ export function AdminDashboard() {
         <StatCard icon={CreditCard} label="Subscribers" value={totals.subscribers} />
         <StatCard
           icon={Timer}
-          label="Referral trials"
-          value={totals.referralTrials}
-          detail={<><span className="type-counter">{String(totals.referralTrialsActive)}</span> active</>}
+          label="Trials"
+          value={totals.trials}
+          detail={<><span className="type-counter">{String(totals.trialsActive)}</span> active</>}
         />
         <StatCard icon={Database} label="Feeds" value={totals.feeds} />
         <StatCard icon={FileText} label="Materials" value={totals.materials} />
@@ -232,7 +248,7 @@ function UserTableRow({ user, expanded, onToggle, onMutated, nowMs }: { user: Us
   const Arrow = expanded ? ChevronDown : ChevronRight
   const comp = compState(user.complimentaryAccessUntil)
   const paidBadge = user.subscription ? adminSubBadge(user.subscription) : null
-  // A referral trial replaces the Comp badge; a manual comp keeps it.
+  // A signup trial replaces the Comp badge; a manual comp keeps it.
   const trialBadge = adminTrialBadge(user, nowMs)
 
   return (

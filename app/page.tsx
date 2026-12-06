@@ -6,19 +6,19 @@ import { SiGithub } from "react-icons/si"
 import { MobileStickyCta } from "@/components/landing/mobile-sticky-cta"
 import { SourceTypesStrip } from "@/components/landing/source-types-strip"
 import { cn } from "@/lib/utils"
-import { isTrialOfferOpen, isTrialRef } from "@/lib/trial-ref"
 import { buildLandingMetadata, buildLandingStructuredData } from "@/lib/seo"
 import { getSiteUrl } from "@/lib/site-url"
 import { getContactEmail } from "@/lib/contact"
 import { isSelfHosted } from "@/lib/self-hosted"
+import { TRIAL_DAYS } from "@/lib/trial"
 import {
   LICENSE_URL,
   PUBLIC_REPO_URL,
   SELF_HOSTING_GUIDE_URL,
 } from "@/lib/public-repo"
 
-// The landing already reads searchParams, so it renders per request; stating it
-// keeps the SELF_HOSTED redirect on the runtime env even if that changes.
+// Rendered per request: the SELF_HOSTED redirect and the JSON-LD origin read
+// the runtime env, which a static build would freeze.
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = buildLandingMetadata(getSiteUrl())
@@ -126,20 +126,12 @@ function Figure({
   )
 }
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ ref?: string | string[] }>
-}) {
+export default async function Page() {
   // A self-hosted install has no hosted landing to show: sign in (or create
   // the first account) instead. Read per request — the image is built without
   // SELF_HOSTED.
   if (isSelfHosted()) redirect("/login")
 
-  const { ref } = await searchParams
-  // Referral-trial visitors get the trial on sign-up (lib/trial-ref.ts); the
-  // proxy remembers the ref, so the CTAs below need no query param.
-  const trial = isTrialOfferOpen() && isTrialRef(typeof ref === "string" ? ref : null)
   const contactEmail = getContactEmail()
   // Built here, not at module scope: the JSON-LD must state the origin this
   // request arrived on, and the page is rendered per request.
@@ -208,7 +200,7 @@ export default async function Page({
           </p>
 
           <h1 className="mt-4 mb-9 text-[2.25rem] leading-[1.1] font-bold tracking-[calc(-0.035em*var(--type-df,1))] sm:text-[2.625rem] sm:leading-[1.1] sm:tracking-[calc(-0.035em*var(--type-df,1))]">
-            Your content taste, but scaled
+            AI feed reader, optimized for interest and not for your engagement
           </h1>
 
           <p className="text-lg font-semibold leading-snug">
@@ -217,9 +209,9 @@ export default async function Page({
 
           <p className="mt-4 text-sm leading-relaxed">
             The AI learns from every post you approve or reject. It doesn&apos;t
-            decide what you read. It helps you scale your own decisions. And
-            when 15 sources cover the same news, you get one story with all the
-            facts instead of 15 near-copies to skim.
+            decide what you read. It applies your own decisions to hundreds of
+            new posts a day. And when 15 sources cover the same news, you get one
+            story with all the facts instead of 15 near-copies to skim.
           </p>
 
           <div className="my-6 flex items-start gap-4">
@@ -251,11 +243,10 @@ export default async function Page({
               <CtaBtn href="/signup">Add your feeds →</CtaBtn>
               <SourceTypesStrip />
             </div>
-            {trial && (
-              <p className="mt-3 text-sm font-medium text-primary">
-                7 days free, no card required
-              </p>
-            )}
+            {/* Every hosted account starts with the signup trial (lib/trial.ts). */}
+            <p className="mt-3 text-sm font-medium text-primary">
+              {TRIAL_DAYS} days free, no card required
+            </p>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               Prefer your own server? Run Radaric there for free with your own
               AI keys:{" "}
@@ -460,6 +451,9 @@ export default async function Page({
           <h2 className="mt-16 mb-4 text-[1.625rem] leading-[1.2] font-bold tracking-[calc(-0.01em*var(--type-df,1))] sm:text-2xl sm:leading-snug sm:tracking-tight">
             Run it yourself for free, or let us host it
           </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Every hosted plan starts with a {TRIAL_DAYS}-day free trial of Lite. No card required.
+          </p>
 
           {/* Stacked cards keep the 680px text column; three across need the
               wide one. */}
@@ -502,7 +496,7 @@ export default async function Page({
               </div>
             </div>
 
-            <div className="flex flex-col rounded-xl border border-border bg-card p-6">
+            <div data-plan="lite" className="flex flex-col rounded-xl border border-border bg-card p-6">
               <h3 className="text-[1.375rem] font-bold sm:text-xl">Lite</h3>
               <p className="mt-3">
                 <span className="text-3xl font-bold tracking-tight">$9</span>{" "}
@@ -525,11 +519,11 @@ export default async function Page({
                 <li className="font-medium text-foreground">Twitter/X accounts — not included</li>
               </ul>
               <div className="mt-auto pt-6">
-                <CtaBtn href="/signup">Get started</CtaBtn>
+                <CtaBtn href="/signup">Start free trial</CtaBtn>
               </div>
             </div>
 
-            <div className="flex flex-col rounded-xl border border-primary/40 bg-card p-6 ring-1 ring-primary/20">
+            <div data-plan="pro" className="flex flex-col rounded-xl border border-primary/40 bg-card p-6 ring-1 ring-primary/20">
               <div className="flex items-center justify-between">
                 <h3 className="text-[1.375rem] font-bold sm:text-xl">Pro</h3>
                 <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-medium text-primary">

@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       userId,
-      complimentaryAccessUntil: until ? until.toISOString() : null,
+      complimentaryAccessUntil: until.toISOString(),
     })
   } catch (err) {
     if (err instanceof CompValidationError) {
