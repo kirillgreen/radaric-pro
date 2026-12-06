@@ -33,6 +33,13 @@ export const RATE_LIMITS = {
   passwordResetIp: { limit: 5, windowMs: 15 * 60_000 },
   passwordResetEmail: { limit: 3, windowMs: 15 * 60_000 },
   parallelWebhook: { limit: 100, windowMs: 60_000 },
+  // RAD-444: invalid tokens posted to the public unsubscribe endpoint, per IP
+  // (there is no session). Valid tokens are never counted: one-click POSTs
+  // from a mail provider share a few IPs.
+  unsubscribeIp: { limit: 30, windowMs: 60_000 },
+  // RAD-444: valid unsubscribe tokens, per subject (user id or address). A
+  // provider sends one one-click POST per recipient; this caps replays.
+  unsubscribeSubject: { limit: 10, windowMs: 60_000 },
 } as const
 
 /**

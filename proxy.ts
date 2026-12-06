@@ -3,7 +3,6 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { NEW_VISIT_HEADER, VISIT_COOKIE, VISIT_IDLE_SECONDS, visitMarker } from "@/lib/visit-marker"
 import { streamableRefusal, wantsEventStream } from "@/lib/sse"
-import { getTrialRef, isTrialOfferOpen, isTrialRef, TRIAL_REF_COOKIE, TRIAL_REF_COOKIE_MAX_AGE } from "@/lib/trial-ref"
 import { firstTouchRef, SIGNUP_REF_COOKIE, SIGNUP_REF_COOKIE_MAX_AGE } from "@/lib/signup-ref"
 
 /**
@@ -74,29 +73,11 @@ async function continueVisit(req: NextRequest, userId: string) {
 }
 
 /**
- * Remember a referral-trial visit (`?ref=<TRIAL_REF>` on `/` or `/signup`) so
- * account creation can grant the trial. A cookie, not a query param on every
- * CTA: the Google/Apple round-trip drops query params, and Apple returns with a
- * cross-site form POST, so over https the cookie is SameSite=None (a Lax cookie
- * is not sent on that POST). Over plain http (local, self-host) None is
- * refused without Secure, so it falls back to Lax. Nothing is remembered once
- * the offer has ended (TRIAL_REF_ENDS_AT) or while TRIAL_REF is unset.
- */
-function rememberTrialRef(req: NextRequest, res: NextResponse) {
-  const { pathname, searchParams, protocol } = req.nextUrl
-  if (pathname !== "/" && pathname !== "/signup") return res
-  const configured = getTrialRef()
-  if (configured === null || !isTrialRef(searchParams.get("ref")) || !isTrialOfferOpen()) return res
-  const secure = protocol === "https:"
-  res.cookies.set(TRIAL_REF_COOKIE, configured, { maxAge: TRIAL_REF_COOKIE_MAX_AGE, path: "/", httpOnly: true, secure, sameSite: secure ? "none" : "lax" })
-  return res
-}
-
-/**
  * Remember the first `?ref=<slug>` a signed-out browser arrives with on any
  * public page, so account creation can record where the account came from
- * (lib/signup-ref.ts). First touch wins: a stored ref is never replaced. Same
- * SameSite rule as the trial cookie, for Apple's cross-site form POST.
+ * (lib/signup-ref.ts). First touch wins: a stored ref is never replaced. SameSite=None over
+ * https, for Apple's cross-site form POST (a Lax cookie is not sent on it);
+ * Lax over plain http (local, self-host), where None is refused without Secure.
  */
 function rememberSignupRef(req: NextRequest, res: NextResponse) {
   const { pathname, searchParams, protocol } = req.nextUrl
@@ -110,7 +91,7 @@ function rememberSignupRef(req: NextRequest, res: NextResponse) {
 
 export default auth(async (req) => {
   const { pathname } = req.nextUrl; const isLoggedIn = !!req.auth
-  const isPublicPath = pathname === "/" || pathname === "/login" || pathname === "/signup" || pathname === "/terms" || pathname === "/privacy" || pathname === "/forgot-password" || pathname === "/verify-email" || pathname === "/auth-error" || pathname.startsWith("/reset-password") || pathname.startsWith("/api/auth") || pathname.startsWith("/api/webhooks") || pathname === "/api/health" || pathname === "/api/collections/regenerate-due"
+  const isPublicPath = pathname === "/" || pathname === "/login" || pathname === "/signup" || pathname === "/terms" || pathname === "/privacy" || pathname === "/forgot-password" || pathname === "/verify-email" || pathname === "/auth-error" || pathname.startsWith("/reset-password") || pathname.startsWith("/api/auth") || pathname.startsWith("/api/webhooks") || pathname === "/api/health" || pathname === "/api/collections/regenerate-due" || pathname === "/unsubscribe" || pathname === "/api/unsubscribe"
   if (!isLoggedIn && !isPublicPath) {
     if (pathname.startsWith("/api/") && wantsEventStream(req)) return signedOutStream(req)
     return rememberSignupRef(req, redirectTo(req, "/signup"))
@@ -119,6 +100,6 @@ export default auth(async (req) => {
   if (pathname.startsWith("/materials")) return redirectTo(req, pathname.replace("/materials", "/posts"), 301)
   const userId = req.auth?.user?.id
   if (userId) return await continueVisit(req, userId)
-  return rememberSignupRef(req, rememberTrialRef(req, NextResponse.next()))
+  return rememberSignupRef(req, NextResponse.next())
 })
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|images|.*\\..*).*)"] }

@@ -111,7 +111,7 @@ Authentication Flow (Multi-user):
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**Public routes (`proxy.ts`):** `/`, `/login`, `/signup`, `/terms`, `/privacy`, `/forgot-password`, `/verify-email`, `/auth-error`, `/reset-password/*`, `/api/auth/*`, `/api/webhooks/*`, `/api/health`, and the secret-authenticated `/api/collections/regenerate-due`. Every other route requires a session; unauthenticated requests are redirected to `/signup`. A signed-in user visiting `/`, `/login` or `/signup` is redirected to `/posts`, and `/materials/*` redirects to `/posts/*`.
+**Public routes (`proxy.ts`):** `/`, `/login`, `/signup`, `/terms`, `/privacy`, `/forgot-password`, `/verify-email`, `/auth-error`, `/reset-password/*`, `/unsubscribe` (read-only confirmation page), `/api/unsubscribe` (token-authenticated, RAD-444), `/api/auth/*`, `/api/webhooks/*`, `/api/health`, and the secret-authenticated `/api/collections/regenerate-due`. Every other route requires a session; unauthenticated requests are redirected to `/signup`. A signed-in user visiting `/`, `/login` or `/signup` is redirected to `/posts`, and `/materials/*` redirects to `/posts/*`.
 
 **Data Isolation Flow:**
 

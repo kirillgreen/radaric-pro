@@ -6,19 +6,8 @@ import * as Sentry from "@sentry/nextjs"
 import bcrypt from "bcryptjs"
 import { db } from "./db"
 import { findOrCreateOAuthUser } from "./oauth-user"
-import { TRIAL_REF_COOKIE } from "./trial-ref"
 import { sanitizeRef, SIGNUP_REF_COOKIE } from "./signup-ref"
 import { cookies } from "next/headers"
-
-// The referral-trial ref the proxy remembered (lib/trial-ref.ts). Reading it
-// must never fail a sign-in: outside a request scope there is simply no ref.
-async function readTrialRefCookie(): Promise<string | null> {
-  try {
-    return (await cookies()).get(TRIAL_REF_COOKIE)?.value ?? null
-  } catch {
-    return null
-  }
-}
 
 // The first-touch attribution ref (lib/signup-ref.ts); same best-effort read.
 async function readSignupRefCookie(): Promise<string | null> {
@@ -131,9 +120,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async signIn({ user, account }) {
       if ((account?.provider === "google" || account?.provider === "apple") && user.email) {
-        const ref = await readTrialRefCookie()
         const signupRef = await readSignupRefCookie()
-        const result = await findOrCreateOAuthUser({ email: user.email, name: user.name }, { ref, signupRef })
+        const result = await findOrCreateOAuthUser({ email: user.email, name: user.name }, { signupRef })
         // RAD-325: refuse to silently join a never-verified credential account
         // (pre-hijacking). NextAuth surfaces this as AccessDenied on the
         // project's own /auth-error page, which explains the recovery path.
@@ -144,9 +132,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           })
           return false
         }
-        // One grant per referral visit: a second account from this browser
-        // starts without the ref.
-        if (result.account.created && ref) await clearRefCookie(TRIAL_REF_COOKIE)
         // The source is written once; nothing reads the cookie after that.
         if (result.account.created && signupRef) await clearRefCookie(SIGNUP_REF_COOKIE)
         user.id = result.account.id

@@ -170,6 +170,27 @@ describe("RAD-168 — proxy visit marker", () => {
     expect(visitCookie(res)).toBeUndefined()
   })
 
+  // RAD-444: the unsubscribe page and endpoint are public — a mail provider's
+  // one-click POST and a signed-out reader both reach them, without a marker.
+  it.each([
+    ["the /unsubscribe page", "/unsubscribe?token=t", "GET", { "sec-fetch-mode": "navigate" }],
+    ["a one-click POST to /api/unsubscribe", "/api/unsubscribe?token=t", "POST", {}],
+  ])("AC-8: %s is reachable signed-out", async (_label, url, method, headers) => {
+    const req = new NextRequest(`${HTTPS}${url}`, { method, headers })
+    Object.assign(req, { auth: null })
+    const res = await proxy(req)
+
+    expect(res.headers.get("location")).toBe(null)
+    expect(res.status).toBe(200)
+    expect(visitCookie(res)).toBeUndefined()
+  })
+
+  it("AC-8: a signed-in reader reaches /unsubscribe without a redirect", async () => {
+    const res = await run("/unsubscribe?token=t", { "sec-fetch-mode": "navigate" }, USER)
+
+    expect(res.headers.get("location")).toBe(null)
+  })
+
   it("AC-8: a signed-out protected request is redirected without a marker", async () => {
     const res = await run("/posts", { "sec-fetch-mode": "navigate" }, null)
 

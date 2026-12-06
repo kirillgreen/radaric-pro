@@ -3,7 +3,7 @@ import type { SubscriptionStatus } from "@prisma/client"
 import { db } from "@/lib/db"
 import { requireAdmin, isErrorResponse } from "@/lib/auth-utils"
 import { planFromPriceId } from "@/lib/entitlements"
-import { isLaunchTrialComp } from "@/lib/trial-ref"
+import { isLaunchTrialComp } from "@/lib/trial"
 import {
   classifyAdminSubscription,
   isGrantingAdminSub,
@@ -189,8 +189,8 @@ export async function GET() {
       ).length,
       // Launch-trial accounts, running and ended. A trial is a comp, never a
       // payment: it stays out of `subscribers` unless the account also pays.
-      referralTrials: userRows.filter(u => u.launchTrial).length,
-      referralTrialsActive: userRows.filter(
+      trials: userRows.filter(u => u.launchTrial).length,
+      trialsActive: userRows.filter(
         u => u.launchTrial && new Date(u.complimentaryAccessUntil!).getTime() > now.getTime()
       ).length,
     }

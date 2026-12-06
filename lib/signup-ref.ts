@@ -4,10 +4,9 @@
 // creation writes it once to `User.signupRef` — the OAuth round-trip through
 // Google/Apple drops query params, so the cookie is the only carrier.
 //
-// Separate from the launch-trial cookie (lib/trial-ref.ts): that one grants
-// access, lives 7 days and is consumed on sign-up; this one only labels the
-// account, lives up to 30 days, is never overwritten by a later ref, and is
-// cleared once account creation has written it.
+// It only labels the account (the signup trial needs no ref, lib/trial.ts):
+// it lives up to 30 days, is never overwritten by a later ref, and is cleared
+// once account creation has written it.
 export const SIGNUP_REF_COOKIE = "radaric_src"
 export const SIGNUP_REF_COOKIE_MAX_AGE = 30 * 24 * 60 * 60
 export const SIGNUP_REF_MAX_LENGTH = 32

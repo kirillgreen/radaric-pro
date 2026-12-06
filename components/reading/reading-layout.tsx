@@ -43,8 +43,11 @@ export function ReadingShell({
       </div>
 
       <article className={cn("max-w-[850px] mx-auto pb-16 sm:py-8", READING_GUTTER)}>
-        {/* Card chrome from `sm` up only — see the module comment. */}
-        <div className="sm:bg-card sm:rounded-xl sm:shadow-[var(--shadow-card)] sm:overflow-hidden sm:p-8">
+        {/* Card chrome from `sm` up only — see the module comment. No
+            overflow clip: WebKit clips to `border-radius`, an arc, which would
+            cut the cover's superellipse corners back to arcs. The cover shapes
+            its own top corners instead (`ReadingHero`). */}
+        <div className="sm:bg-card sm:rounded-xl sm:shadow-[var(--shadow-card)] sm:p-8">
           {children}
         </div>
       </article>
@@ -53,11 +56,22 @@ export function ReadingShell({
 }
 
 /**
- * Full-bleed on mobile (cancels the page gutter), clipped by the card's own
- * `overflow-hidden` from `sm` up (cancels the card padding).
+ * Full-bleed on mobile (cancels the page gutter); from `sm` up it cancels the
+ * card padding and carries the card's top corners itself. `rounded-t-xl` is a
+ * superellipse in every engine — `corner-shape` in Chromium, the squircle mask
+ * in WebKit — where a clip by the card (the old `overflow-hidden`) was an arc
+ * on Safari. A video hero is exempt from the WebKit mask, so `overflow-hidden`
+ * keeps it inside the arc there.
  */
 export function ReadingHero({ children }: { children: React.ReactNode }) {
-  return <div className="-mx-5 sm:-mx-8 sm:-mt-8 bg-muted">{children}</div>
+  return (
+    <div
+      data-reading-hero
+      className="-mx-5 sm:-mx-8 sm:-mt-8 sm:rounded-t-xl sm:overflow-hidden bg-muted"
+    >
+      {children}
+    </div>
+  )
 }
 
 /**

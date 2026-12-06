@@ -13,11 +13,9 @@
  * pixels go, and takes `actions` as a prop for that reason.
  *
  * `variant` is a layout contract, not a padding tweak:
- *   - `page` — inside `ReadingShell`: the hero bleeds to the shell's edges and
- *     the media gallery can take two columns on a wide card.
+ *   - `page` — inside `ReadingShell`: the hero bleeds to the shell's edges.
  *   - `peek` — inside the panel: no card chrome (the panel is the card), the
- *     hero is capped to a band so the headline stays on the first screen and is
- *     never the browser's highest-priority fetch, and every column decision
+ *     hero is never the browser's highest-priority fetch, and every spacing decision
  *     reads the PANEL's width (`@container`), not the viewport's — a `sm:`
  *     breakpoint would fire in a 400px panel on a 1440px screen.
  */
@@ -35,6 +33,7 @@ import {
 } from "@/lib/telegram-entities-to-react"
 import { MaterialFeedbackButtons } from "./material-feedback-buttons"
 import { MaterialMedia } from "./material-media"
+import { ZoomableImage } from "./zoomable-image"
 import { MaterialTitle } from "./material-title"
 import { ExcerptSaver } from "./excerpt-saver"
 import { isHtml } from "@/lib/html-utils"
@@ -137,15 +136,12 @@ export function MaterialArticle({
     }
   }
 
-  // Uncropped, like the card cover: the hero shows the whole image and the
-  // band takes its height. The cap is viewport-relative so a portrait cover
-  // can't push the headline off the first screen; only past it does
-  // `object-contain` letterbox instead of crop. The peek caps it tighter —
-  // the panel is shorter, and the headline must survive the image — but the
-  // hero's box is the page's: it bleeds to the column's edge on mobile and
-  // cancels the card inset from `sm` up, exactly like `ReadingHero`.
-  const heroClassName = cn(
-    "w-full h-auto object-contain",
+  // The cover always spans the content column, edge to edge, at its natural
+  // aspect ratio — never letterboxed into a band (Kirill, 2026-12-06). A tall
+  // cover makes the page scroll; a click opens it full screen. Only a hero
+  // VIDEO keeps a viewport cap, since its controls must stay on screen.
+  const heroVideoClassName = cn(
+    "block w-full h-auto object-contain",
     isPeek ? "max-h-[40svh]" : "max-h-[60svh] sm:max-h-[80svh]"
   )
 
@@ -156,18 +152,18 @@ export function MaterialArticle({
       controls
       playsInline
       preload="metadata"
-      className={cn("block", heroClassName)}
+      className={heroVideoClassName}
     />
   ) : heroSrc ? (
-    <img
+    <ZoomableImage
       src={heroSrc}
       alt={material.title}
       loading="eager"
       fetchPriority={isPeek ? undefined : "high"}
-      className={heroClassName}
+      className="block w-full h-auto"
       onError={(e) => {
-        const p = e.currentTarget.parentElement
-        if (p) p.style.display = "none"
+        const band = e.currentTarget.closest<HTMLElement>("[data-reading-hero]")
+        if (band) band.style.display = "none"
       }}
     />
   ) : null
@@ -179,7 +175,16 @@ export function MaterialArticle({
     <div className="@container">
       {/* Hero cover — full-bleed on mobile, clipped by the card from sm up; in
           the peek the same wrapper bleeds it to the (cardless) column's edge. */}
-      {heroImage && <ReadingHero>{heroImage}</ReadingHero>}
+      {heroImage &&
+        (isPeek ? (
+          // The panel has no card edge to bleed to: the cover takes the
+          // content column's exact width, flush with the gallery below it.
+          <div data-reading-hero className="overflow-hidden rounded-lg bg-muted">
+            {heroImage}
+          </div>
+        ) : (
+          <ReadingHero>{heroImage}</ReadingHero>
+        ))}
 
       <div className={heroImage ? "mt-6" : "mt-4 sm:mt-0"}>
         {/* Status row — dot + verdict left, confidence right. `min-w-0` +
@@ -263,7 +268,9 @@ export function MaterialArticle({
       {galleryMedia.length > 0 && (
         <div className="mt-7 space-y-3">
           <SectionLabel>Media ({galleryMedia.length})</SectionLabel>
-          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-3 @sm:gap-4">
+          {/* One column: every image at the article's full width, in post
+              order — a two-up grid shrank infographics past reading. */}
+          <div className="flex flex-col gap-3 @sm:gap-4">
             {galleryMedia.map((mediaUrl, index) => (
               <div key={mediaUrl} className="relative rounded-lg overflow-hidden">
                 <MaterialMedia
@@ -271,6 +278,7 @@ export function MaterialArticle({
                   alt={`Media ${index + 1}`}
                   title={`Video ${index + 1}`}
                   poster={mediaUrl === firstVideoUrl ? heroSrc ?? undefined : undefined}
+                  zoomable
                 />
               </div>
             ))}

@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { DashboardShell } from "@/components/layout/dashboard-shell"
+import { TrialNotice } from "@/components/billing/trial-notice"
 import { VerifyEmailNotice } from "@/components/auth/verify-email-notice"
 import { AiNotConfiguredNotice } from "@/components/system/ai-not-configured-notice"
 import { TypographyProvider } from "@/components/providers/typography-provider"
@@ -81,7 +82,7 @@ export default async function DashboardLayout({
         sources={sources}
         folders={folders}
         initialCollapsedFolders={initialCollapsedFolders}
-        banner={<><VerifyEmailNotice /><AiNotConfiguredNotice /></>}
+        banner={<><VerifyEmailNotice /><TrialNotice /><AiNotConfiguredNotice /></>}
       >
         {children}
       </DashboardShell>

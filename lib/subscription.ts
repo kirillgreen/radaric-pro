@@ -4,6 +4,7 @@ import { SubscriptionStatus } from "@prisma/client"
 import * as Sentry from "@sentry/nextjs"
 import { db } from "@/lib/db"
 import { isSelfHosted } from "@/lib/self-hosted"
+import { claimReturningTrial } from "@/lib/comp-access"
 
 // RAD-294: the onboarding-incomplete demo grant is time-bound to this window,
 // measured from account creation. Shared by hasActiveAccess and
@@ -108,6 +109,16 @@ export async function requireActiveSubscription(
     })
 
     if (allowed) return null
+    // A pre-trial account claims its week here too: an account that never
+    // finished onboarding reaches the API gate before any page gate.
+    if (
+      user &&
+      user.subscription === null &&
+      user.complimentaryAccessUntil === null &&
+      (await claimReturningTrial(userId)) !== null
+    ) {
+      return null
+    }
     return NextResponse.json(
       { error: "Subscription required", code: "SUBSCRIPTION_REQUIRED" },
       { status: 402 }

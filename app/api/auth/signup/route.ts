@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"; import { db } from "@/lib/db"; import bcrypt from "bcryptjs"; import crypto from "crypto"; import { checkKeyRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rate-limit"; import { isEmailVerificationEnabled, isVerificationEnforced, issueEmailVerificationToken, reportVerificationMisconfig, sendVerificationEmail } from "@/lib/email-verification"; import { FIRST_USER_LOCK_KEY } from "@/lib/first-user"; import { trialCompUntil } from "@/lib/comp-access"; import { TRIAL_REF_COOKIE, trialRefFromCookieHeader } from "@/lib/trial-ref"; import { SIGNUP_REF_COOKIE, signupRefFromCookieHeader } from "@/lib/signup-ref"
+import { NextResponse } from "next/server"; import { db } from "@/lib/db"; import bcrypt from "bcryptjs"; import crypto from "crypto"; import { checkKeyRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rate-limit"; import { isEmailVerificationEnabled, isVerificationEnforced, issueEmailVerificationToken, reportVerificationMisconfig, sendVerificationEmail } from "@/lib/email-verification"; import { FIRST_USER_LOCK_KEY } from "@/lib/first-user"; import { signupTrialUntil } from "@/lib/comp-access"; import { SIGNUP_REF_COOKIE, signupRefFromCookieHeader } from "@/lib/signup-ref"
 function genUsername(email: string): string { return `${email.split("@")[0].slice(0, 20)}-${crypto.randomBytes(2).toString("hex")}` }
 export async function POST(request: Request) {
   try {
@@ -36,23 +36,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ action: "signin" })
     }
     const passwordHash = await bcrypt.hash(password, 10)
-    // Referral trial (`?ref=<TRIAL_REF>`, carried in a cookie by proxy.ts).
-    const trialRef = trialRefFromCookieHeader(request.headers.get("cookie"))
     // First-touch attribution ref (lib/signup-ref.ts), written once in the create.
     const signupRef = signupRefFromCookieHeader(request.headers.get("cookie"))
     // RAD-285: the first account in an empty database is the operator (ADMIN).
     // The advisory lock serializes concurrent first signups so exactly one wins.
     const created = await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${FIRST_USER_LOCK_KEY}))`
-      const userCount = await tx.user.count()
+      const role = (await tx.user.count()) === 0 ? "ADMIN" : "USER"
       return tx.user.create({
         data: {
           username: genUsername(email),
           passwordHash,
           email: email.toLowerCase(),
           name: email.split("@")[0],
-          role: userCount === 0 ? "ADMIN" : "USER",
-          complimentaryAccessUntil: trialCompUntil(trialRef),
+          role,
+          // The signup trial (lib/trial.ts), in the same create as the account.
+          complimentaryAccessUntil: signupTrialUntil(role),
           signupRef,
           userSettings: { create: { onboardingCompleted: false } },
         },
@@ -83,8 +82,6 @@ export async function POST(request: Request) {
     }
 
     const res = NextResponse.json({ action: "signup", verificationSent })
-    // One grant per referral visit: a second account from this browser starts without the ref.
-    if (trialRef !== null) res.cookies.set(TRIAL_REF_COOKIE, "", { maxAge: 0, path: "/" })
     // The source is written once; nothing reads the cookie after that.
     if (signupRef !== null) res.cookies.set(SIGNUP_REF_COOKIE, "", { maxAge: 0, path: "/" })
     return res

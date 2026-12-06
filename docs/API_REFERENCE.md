@@ -8,7 +8,7 @@ Radaric provides a RESTful API for managing feeds, items, and settings.
 
 **Status:** ✅ Implemented (NextAuth.js v5 + Multi-user system)
 
-All API endpoints require authentication via NextAuth.js, except the public routes: `/api/auth/*`, `/api/webhooks/*`, `/api/health`, and the secret-authenticated `/api/collections/regenerate-due`. Unauthenticated requests to protected routes are redirected to `/signup`.
+All API endpoints require authentication via NextAuth.js, except the public routes: `/api/auth/*`, `/api/webhooks/*`, `/api/health`, `/api/unsubscribe` (token-authenticated), and the secret-authenticated `/api/collections/regenerate-due`. Unauthenticated requests to protected routes are redirected to `/signup`.
 
 **Technical details:**
 - Uses NextAuth.js v5 with the credentials provider
@@ -189,6 +189,9 @@ See [KnowledgeBase.md](KnowledgeBase.md) for the full feature. Writes are gated 
 
 ### Health
 - `GET /api/health` — health check (no auth)
+
+### Email
+- `POST /api/unsubscribe` — opt out of announcement emails: RFC 8058 one-click and the `/unsubscribe` confirmation form (no auth)
 
 ### Webhooks
 - `POST /api/webhooks/parallel` — Parallel Monitor inbound webhook
@@ -1459,6 +1462,24 @@ Aggregate custom (user-defined) categories across all user's feeds. Returns cate
 
 **Auth:** Required
 **Response:** `{ "liked": ["custom-cat-1"], "disliked": ["custom-cat-2"] }`
+
+---
+
+### Unsubscribe
+
+#### POST /api/unsubscribe
+Opt out of announcement emails (RAD-444). Account emails (verification, password reset) are not affected. Only a POST writes: mail scanners prefetch links. `GET /api/unsubscribe?token=…` (a mail client without RFC 8058 support opening the `List-Unsubscribe` URL) writes nothing and answers `303` to `<app base>/unsubscribe?token=…`, the read-only confirmation page, which posts here; the footer link in an email opens that page directly.
+
+**Auth:** Not required (public in `proxy.ts`)
+**Token:** the `token` query parameter, else the `token` form field. Stateless HMAC token signed with a key derived from `UNSUBSCRIBE_SECRET` when set, else `AUTH_SECRET` (else `NEXTAUTH_SECRET`), and accepted when signed under any of them; subject `u:<userId>` or `e:<address>`; it never expires (`lib/unsubscribe-token.ts`).
+**Body:** `application/x-www-form-urlencoded`; a missing or unparsable body counts as no fields.
+
+Two modes, chosen by the body:
+- **One-click (RFC 8058)** — form field `List-Unsubscribe=One-Click`, or a token in the query with no readable form body, token in the query (the URL from the `List-Unsubscribe` header every announcement carries). `200` text `Unsubscribed.`; `400` text for an invalid token (nothing written); `500` text on an internal error.
+- **Confirmation form** — anything else. `303` to `<app base>/unsubscribe?status=done`, `?status=invalid` for an invalid token (nothing written), `?status=error` on an internal error. The redirect uses the canonical base URL, never the request host.
+
+Recording is idempotent: a repeat answers success and never adds a second row; a token for a deleted account succeeds without writing. All responses carry `Cache-Control: no-store`.
+**Errors:** 429 (`RATE_LIMITED`) after 30 invalid-token requests/min per IP, or after 10 requests/min for one valid token's subject (user id or address). The token is verified first, and a valid token never counts against the per-IP budget: one-click POSTs from a mail provider share a few IPs, one per recipient.
 
 ---
 

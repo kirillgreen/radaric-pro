@@ -196,9 +196,9 @@ export function adminSubSummary(view: AdminSubscriptionView): string {
 }
 
 // ---------------------------------------------------------------------------
-// Referral-trial comp (RAD-419) — the comp axis, not the paid one: nothing here
+// Signup-trial comp (RAD-419) — the comp axis, not the paid one: nothing here
 // feeds classifyAdminSubscription or the Subscribers count. `launchTrial` is
-// judged server-side (isLaunchTrialComp in lib/trial-ref.ts) from createdAt,
+// judged server-side (isLaunchTrialComp in lib/trial.ts) from createdAt,
 // which the client row does not need to carry.
 // ---------------------------------------------------------------------------
 
@@ -210,7 +210,7 @@ export type AdminTrialBadge = {
 }
 
 /**
- * Row badge for a referral-trial comp, or null when the comp is a manual grant
+ * Row badge for a signup-trial comp, or null when the comp is a manual grant
  * (or absent) and the row keeps its Comp badge. Ends exactly at `nowMs` reads
  * as ended — the strict `>` of the comp gate in lib/subscription.ts.
  */
@@ -225,12 +225,12 @@ export function adminTrialBadge(
     return {
       label: `Trial · ends ${short}`,
       variant: "info",
-      tooltip: `Referral trial (Lite, no card) — ends ${formatDate(until)}`,
+      tooltip: `Signup trial (Lite, no card) — ends ${formatDate(until)}`,
     }
   }
   return {
     label: "Trial ended",
     variant: "outline",
-    tooltip: `Referral trial ended ${formatDate(until)}`,
+    tooltip: `Signup trial ended ${formatDate(until)}`,
   }
 }

@@ -24,7 +24,7 @@ vi.mock("next/headers", () => ({
 
 vi.mock("@/lib/db", () => ({
   db: {
-    user: { findUnique: vi.fn() },
+    user: { findUnique: vi.fn(), updateMany: vi.fn() },
     userSettings: { findUnique: vi.fn(), upsert: vi.fn(), update: vi.fn(), create: vi.fn() },
     feed: { count: vi.fn(), findMany: vi.fn() },
     material: { findMany: vi.fn(), count: vi.fn() },
@@ -85,6 +85,10 @@ function signedIn({ completed = true, subscribed = true } = {}) {
 beforeEach(() => {
   vi.clearAllMocks()
   headerValues.clear()
+  // An unpaid never-comped account would claim the signup trial; here the
+  // claim loses (not eligible), so AC-3 still reaches the billing redirect.
+  // The claim itself: __tests__/signup-trial.test.ts.
+  vi.mocked(db.user.updateMany).mockResolvedValue({ count: 0 } as never)
 })
 
 describe("requirePaidDashboardAccess — RAD-168 revisit gate", () => {

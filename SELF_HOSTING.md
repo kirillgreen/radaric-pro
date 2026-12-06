@@ -165,12 +165,10 @@ reach) — nothing on 3001 should be reachable from the internet.
 
 Everything else is optional and documented in [`.env.example`](.env.example),
 which is grouped REQUIRED / OPTIONAL / NOT-ENV and verified against the code.
-Two of those optional variables change what visitors see: `CONTACT_EMAIL` is the
+One of those optional variables changes what visitors see: `CONTACT_EMAIL` is the
 support, refunds and privacy address shown in the UI (unset, it shows the hosted
-service's address, so set your own on a public instance), and `TRIAL_REF` turns
-on the referral trial — a new account arriving with `?ref=<that value>` gets
-7 days of Lite access without a card; unset or blank keeps the trial off. Both
-are read per request, so a change needs no rebuild.
+service's address, so set your own on a public instance). It is read per
+request, so a change needs no rebuild.
 
 ## AI keys
 

@@ -7,7 +7,7 @@
  *   - current-plan label reflects tier + interval
  *   - Lite users see the "Upgrade to Pro" card; Pro users do not
  *   - the subscribe view offers both Lite and Pro
- *   - a referral-trial comp (RAD-419) reads as a free trial; a manual comp keeps
+ *   - a signup-trial comp (RAD-419) reads as a free trial; a manual comp keeps
  *     the courtesy copy word for word
  */
 
@@ -202,7 +202,7 @@ describe("BillingSection — dates are the same day on server and browser", () =
   })
 })
 
-describe("BillingSection — referral trial (RAD-419)", () => {
+describe("BillingSection — signup trial (RAD-419)", () => {
   it("reads as a free trial with no card on file, not as a courtesy comp", () => {
     renderComp(7, true)
 
@@ -244,10 +244,24 @@ describe("BillingSection — referral trial (RAD-419)", () => {
     expect(screen.queryByText("Your free trial is ending")).not.toBeInTheDocument()
   })
 
-  it("an ended trial falls back to the plain plan choice", () => {
+  it("an ended trial says so and that nothing was deleted", () => {
     renderComp(-1, true)
-    expect(screen.getByText("Choose your plan")).toBeInTheDocument()
+    expect(screen.getByText("Your free trial has ended")).toBeInTheDocument()
+    expect(
+      paragraph(
+        "Your feeds and the filters that learned your taste are still here. Pick a plan to pick up where you left off."
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByText("Choose your plan")).not.toBeInTheDocument()
     expect(screen.queryByText("Free trial")).not.toBeInTheDocument()
+    // Plans stay on screen to pick from.
+    expect(screen.getByText("Radaric Lite")).toBeInTheDocument()
+  })
+
+  it("an ended manual comp keeps the plain plan choice", () => {
+    renderComp(-1, false)
+    expect(screen.getByText("Choose your plan")).toBeInTheDocument()
+    expect(screen.queryByText("Your free trial has ended")).not.toBeInTheDocument()
   })
 })
 
@@ -272,7 +286,7 @@ describe("BillingSection — manual comp copy (RAD-419)", () => {
   })
 
   // A hand-granted week used to read "ending" from day one (the old ≤7-day
-  // rule); like the referral trial it now switches only at two days left.
+  // rule); like the signup trial it now switches only at two days left.
   it.each([7, 5, 3])("%i days left keeps the forward-looking heading", (daysLeft) => {
     renderComp(daysLeft, false)
     expect(screen.getByText("Keep your access going")).toBeInTheDocument()
