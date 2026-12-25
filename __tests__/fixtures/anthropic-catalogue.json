@@ -1,7 +1,10 @@
 {
- "source": "https://api.anthropic.com/v1/models",
- "fetchedAt": "2026-09-08",
- "count": 11,
+ "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations.md",
+ "fetchedAt": "2026-12-13",
+ "scope": "Non-retired Claude API models from the previously observed account catalogue",
+ "accountSource": "https://api.anthropic.com/v1/models",
+ "accountFetchedAt": "2026-09-08",
+ "count": 10,
  "models": [
   {
    "id": "claude-fable-5-1"
@@ -32,9 +35,6 @@
   },
   {
    "id": "claude-haiku-4-5-20251001"
-  },
-  {
-   "id": "claude-sonnet-4-5-20250929"
   }
  ]
 }
