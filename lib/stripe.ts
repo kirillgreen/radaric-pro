@@ -19,9 +19,8 @@ export function getStripe(): Stripe {
 }
 
 // Four prices: two tiers (Pro / Lite) × two intervals (monthly / yearly).
-// The Pro env vars keep their original names (STRIPE_PRICE_MONTHLY/YEARLY) so
-// existing environments need no change — they simply ARE the Pro prices now.
-// Lite adds two new vars. The tier of a subscription is derived from its stored
+// The Pro env vars keep their original names (STRIPE_PRICE_MONTHLY/YEARLY);
+// Lite has its own two. The tier of a subscription is derived from its stored
 // `stripePriceId` at read time (no DB column) — see lib/entitlements.ts.
 export const STRIPE_PRICES = {
   pro_monthly: process.env.STRIPE_PRICE_MONTHLY ?? "",

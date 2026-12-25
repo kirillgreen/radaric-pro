@@ -27,7 +27,7 @@ export default function TermsPage() {
     <div className="mx-auto max-w-3xl px-6 py-24">
       <h1 className="text-3xl font-bold">Terms of Service</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Last updated: March 2026
+        Last updated: December 2026
       </p>
 
       <div className="mt-8 space-y-6 text-base leading-relaxed text-muted-foreground">
@@ -52,8 +52,8 @@ export default function TermsPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">3. Payment</h2>
           <p>
-            Subscriptions are billed monthly ($59/month) or annually ($499/year)
-            via Stripe. All prices are in USD. You can cancel at any time. Annual
+            Subscriptions are billed monthly or annually via Stripe: Lite is
+            $3/month or $30/year, Pro is $9/month or $90/year. All prices are in USD. You can cancel at any time. Annual
             subscriptions include a 30-day money-back guarantee.
           </p>
         </section>

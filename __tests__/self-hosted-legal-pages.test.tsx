@@ -35,7 +35,7 @@ describe("/terms", () => {
 
     expect(screen.getByText("1. Service")).toBeInTheDocument()
     expect(screen.getByText(/operated by Kirill Oleinichenko/)).toBeInTheDocument()
-    expect(screen.getByText(/\$59\/month/)).toBeInTheDocument()
+    expect(screen.getByText(/Lite is \$3\/month or \$30\/year, Pro is \$9\/month or \$90\/year/)).toBeInTheDocument()
   })
 
   it("renders the neutral page with SELF_HOSTED on", () => {
@@ -49,7 +49,7 @@ describe("/terms", () => {
     // No hosted operator, address or prices.
     expect(screen.queryByText(/Kirill Oleinichenko/)).toBeNull()
     expect(screen.queryByText(/radaric\.pro/)).toBeNull()
-    expect(screen.queryByText(/\$59/)).toBeNull()
+    expect(screen.queryByText(/\$\d/)).toBeNull()
   })
 
   it("is force-dynamic and keeps its hosted metadata", () => {

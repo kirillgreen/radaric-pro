@@ -75,8 +75,8 @@ const HOSTED_STRUCTURED_DATA = {
       ],
       offers: [
         { "@type": "Offer", name: "Self-hosted", price: "0", priceCurrency: "USD", url: "https://radaric.pro/" },
-        { "@type": "Offer", name: "Lite", price: "9", priceCurrency: "USD", url: "https://radaric.pro/" },
-        { "@type": "Offer", name: "Pro", price: "59", priceCurrency: "USD", url: "https://radaric.pro/" },
+        { "@type": "Offer", name: "Lite", price: "3", priceCurrency: "USD", url: "https://radaric.pro/" },
+        { "@type": "Offer", name: "Pro", price: "9", priceCurrency: "USD", url: "https://radaric.pro/" },
       ],
     },
   ],

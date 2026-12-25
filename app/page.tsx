@@ -418,7 +418,7 @@ export default async function Page() {
                     "Price",
                     "$18/month",
                     "$2,000+/month",
-                    "Free on your server, hosted from $9/month",
+                    "Free on your server, hosted from $3/month",
                   ],
                   ["Source code", "Closed", "—", "Public on GitHub"],
                   ["Telegram private", "No", "Manual", "Yes, automated"],
@@ -499,8 +499,8 @@ export default async function Page() {
             <div data-plan="lite" className="flex flex-col rounded-xl border border-border bg-card p-6">
               <h3 className="text-[1.375rem] font-bold sm:text-xl">Lite</h3>
               <p className="mt-3">
-                <span className="text-3xl font-bold tracking-tight">$9</span>{" "}
-                <span className="text-sm text-muted-foreground">/month · $90/year</span>
+                <span className="text-3xl font-bold tracking-tight">$3</span>{" "}
+                <span className="text-sm text-muted-foreground">/month · $30/year</span>
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Yearly is 2 months free.
@@ -531,11 +531,11 @@ export default async function Page() {
                 </span>
               </div>
               <p className="mt-3">
-                <span className="text-3xl font-bold tracking-tight">$59</span>{" "}
-                <span className="text-sm text-muted-foreground">/month · $499/year</span>
+                <span className="text-3xl font-bold tracking-tight">$9</span>{" "}
+                <span className="text-sm text-muted-foreground">/month · $90/year</span>
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Yearly saves $209 vs. monthly.
+                Yearly is 2 months free.
               </p>
               <ul className="mt-4 space-y-1.5 pl-5 text-sm leading-relaxed [&>li]:list-disc marker:text-muted-foreground/50">
                 <li>Everything in Lite</li>

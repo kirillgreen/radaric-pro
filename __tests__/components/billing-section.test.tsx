@@ -95,6 +95,8 @@ describe("BillingSection", () => {
     expect(screen.getByText("Choose your plan")).toBeInTheDocument()
     expect(screen.getByText("Radaric Lite")).toBeInTheDocument()
     expect(screen.getByText("Radaric Pro")).toBeInTheDocument()
+    expect(screen.getByText("$3")).toBeInTheDocument()
+    expect(screen.getByText("$9")).toBeInTheDocument()
   })
 
   it("shows the complimentary-access gift (not the raw paywall) for a comp user with no subscription", () => {
