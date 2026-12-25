@@ -62,7 +62,6 @@ export const ANTHROPIC_MODELS: ModelOption[] = [
   { id: "claude-sonnet-5", label: "Claude Sonnet 5", score: 38.4, priceIn: 2, priceOut: 10, supportsReasoningEffort: true },
   { id: "claude-opus-4-6", label: "Claude Opus 4.6", priceIn: 5, priceOut: 25, supportsReasoningEffort: true },
   { id: "claude-sonnet-4-6", label: "Claude Sonnet 4.6", score: 30.5, priceIn: 3, priceOut: 15, supportsReasoningEffort: true },
-  { id: "claude-sonnet-4-5-20250929", label: "Claude Sonnet 4.5", score: 21.2, priceIn: 3, priceOut: 15 },
   // NB: the undated "claude-haiku-4-5" is NOT served on this account — the dated
   // id is the only working Haiku, contrary to the usual no-date-suffix rule.
   { id: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5", score: 17.6, priceIn: 1, priceOut: 5 },
