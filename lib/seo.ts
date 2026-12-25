@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 // state the product, and they must not drift apart.
 const LANDING_TITLE = "Radaric — AI feed reader, optimized for interest and not for your engagement"
 const LANDING_DESCRIPTION =
-  "Stop scrolling and start reading what’s really worth it. AI learns from every approve and reject across RSS, Telegram, YouTube and X. Free on your own server, hosted from $9/mo."
+  "Stop scrolling and start reading what’s really worth it. AI learns from every approve and reject across RSS, Telegram, YouTube and X. Free on your own server, hosted from $3/mo."
 const OG_TITLE = "AI feed reader, optimized for interest and not for your engagement"
 const OG_DESCRIPTION = "Stop scrolling and start reading what’s really worth it."
 
@@ -111,14 +111,14 @@ export function buildLandingStructuredData(siteUrl: string) {
           {
             "@type": "Offer",
             name: "Lite",
-            price: "9",
+            price: "3",
             priceCurrency: "USD",
             url: `${siteUrl}/`,
           },
           {
             "@type": "Offer",
             name: "Pro",
-            price: "59",
+            price: "9",
             priceCurrency: "USD",
             url: `${siteUrl}/`,
           },

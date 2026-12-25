@@ -43,8 +43,8 @@ type Props = {
 }
 
 // Two tiers × two intervals. Lite is the full product minus Twitter/X; Pro adds
-// it. Savings are per-tier (Pro yearly saves $209/~30%, Lite yearly is "2 months
-// free"/~17%), so they live inside each card — never on the interval toggle.
+// it. Yearly is "2 months free" on both tiers; the amounts differ, so the note
+// lives inside each card — never on the interval toggle.
 // Single source of display prices (the actual charge is server-authoritative
 // via STRIPE_PRICES; these strings must be kept in sync if a Stripe price moves).
 const PLANS: Record<
@@ -62,19 +62,19 @@ const PLANS: Record<
   lite: {
     name: "Lite",
     blurb: "RSS, Telegram, and YouTube with AI-read transcripts — plus Substack, Bluesky, Mastodon, Product Hunt, GitHub, and arXiv. Filtering that learns your taste, and story aggregation.",
-    monthlyAmount: 9,
-    monthly: { price: "$9", note: "per month" },
-    yearly: { price: "$90", note: "per year — 2 months free" },
-    yearlySavings: "$18",
+    monthlyAmount: 3,
+    monthly: { price: "$3", note: "per month" },
+    yearly: { price: "$30", note: "per year — 2 months free" },
+    yearlySavings: "$6",
     recommended: false,
   },
   pro: {
     name: "Pro",
     blurb: "Everything in Lite, plus Twitter/X account parsing.",
-    monthlyAmount: 59,
-    monthly: { price: "$59", note: "per month" },
-    yearly: { price: "$499", note: "per year — save $209" },
-    yearlySavings: "$209",
+    monthlyAmount: 9,
+    monthly: { price: "$9", note: "per month" },
+    yearly: { price: "$90", note: "per year — 2 months free" },
+    yearlySavings: "$18",
     recommended: true,
   },
 }

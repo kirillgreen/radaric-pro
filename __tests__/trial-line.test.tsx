@@ -68,8 +68,8 @@ describe("landing", () => {
 
   it("labels the Lite CTA as the trial and keeps Pro on Get started", async () => {
     render(await LandingPage())
-    const lite = screen.getByText("$9").closest("[data-plan]") as HTMLElement
-    const pro = screen.getByText("$59").closest("[data-plan]") as HTMLElement
+    const lite = screen.getByText("$3").closest("[data-plan]") as HTMLElement
+    const pro = screen.getByText("$9").closest("[data-plan]") as HTMLElement
     expect(within(lite).getByRole("link", { name: /start free trial/i })).toHaveAttribute("href", "/signup")
     expect(within(pro).getByRole("link", { name: /get started/i })).toHaveAttribute("href", "/signup")
   })

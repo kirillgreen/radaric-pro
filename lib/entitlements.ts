@@ -47,9 +47,8 @@ export function planFromPriceId(
 //   4. tier === "lite"                → false (the one Lite restriction)
 //   5. tier === "pro" OR unknown/legacy id → true
 // Step 5 FAILS OPEN: an unmappable price id on an access-granting subscription
-// grandfathers to Pro. Today every payer is Pro and Lite is brand-new, so an
-// unknown id can only be a legacy/rotated Pro price — failing closed would
-// wrongly strip Twitter from real Pro customers.
+// grandfathers to Pro. An unknown id is taken for a legacy/rotated Pro price:
+// failing closed would wrongly strip Twitter from real Pro customers.
 export function subscriptionIncludesTwitter(input: {
   role: string
   onboardingCompleted: boolean | undefined
